@@ -1,0 +1,66 @@
+name: Build Windows Executable
+
+# Run on every push to any branch and on manual workflow dispatch
+on:
+  push:
+    paths:
+      - '**.py'
+      - 'requirements.txt'
+  workflow_dispatch:
+
+jobs:
+  build-windows-exe:
+    runs-on: windows-latest
+
+    steps:
+      # -------------------------------------------------
+      # 1️⃣ Checkout the repository
+      # -------------------------------------------------
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # -------------------------------------------------
+      # 2️⃣ Set up Python (use the same version you develop with)
+      # -------------------------------------------------
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'      # adjust if you need a different version
+          architecture: 'x64'
+
+      # -------------------------------------------------
+      # 3️⃣ Install build dependencies
+      # -------------------------------------------------
+      - name: Install requirements
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      # -------------------------------------------------
+      # 4️⃣ Build the EXE with PyInstaller
+      # -------------------------------------------------
+      - name: Build executable
+        run: |
+          # The --onefile flag creates a single bundled EXE.
+          # --name lets you control the output name (optional).
+          pyinstaller --onefile --name PyCrawler PyCrawler.py
+
+      # -------------------------------------------------
+      # 5️⃣ Verify the EXE exists (optional safety check)
+      # -------------------------------------------------
+      - name: Verify build output
+        run: |
+          if not exist "dist\PyCrawler.exe" (
+            echo "❌ Build failed – PyCrawler.exe not found"
+            exit 1
+          )
+          echo "✅ Build succeeded – PyCrawler.exe is ready"
+
+      # -------------------------------------------------
+      # 6️⃣ Upload the EXE as a workflow artifact
+      # -------------------------------------------------
+      - name: Upload EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PyCrawler.exe
+          path: dist/PyCrawler.exe
